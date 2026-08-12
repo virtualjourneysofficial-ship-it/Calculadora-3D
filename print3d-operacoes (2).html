@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<title>Operações — Impressão 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #12161A;
+    --panel: #1B2127;
+    --panel-2: #20272E;
+    --grid: #232B32;
+    --line: #2C363E;
+    --orange: #FF6A3D;
+    --orange-dim: #C9502A;
+    --cyan: #4FD1C5;
+    --cyan-dim: #2C8F86;
+    --text: #ECEEEF;
+    --text-mid: #A8B0B7;
+    --text-muted: #6B747C;
+    --danger: #E2574C;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/40px 40px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/40px 40px,
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    padding:32px 24px 60px;
+    text-transform:uppercase;
+  }
+  input, select, button, textarea{
+    text-transform:uppercase;
+  }
+  input::placeholder{
+    text-transform:uppercase;
+  }
+  .wrap{max-width:860px;margin:0 auto;}
+  header{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:1px solid var(--line);
+    padding-bottom:16px;margin-bottom:28px;
+  }
+  .brand{display:flex;flex-direction:column;gap:2px;}
+  .brand .eyebrow{
+    font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:2px;
+    color:var(--orange);text-transform:uppercase;
+  }
+  .brand h1{
+    font-family:'Space Mono',monospace;font-size:26px;font-weight:700;margin:0;
+    letter-spacing:-0.5px;
+  }
+  .coords{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted);text-align:right;line-height:1.6;}
+
+  .tabs{display:flex;gap:2px;margin-bottom:24px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px;}
+  .tab{
+    flex:1;text-align:center;padding:10px;font-family:'JetBrains Mono',monospace;
+    font-size:13px;letter-spacing:0.5px;color:var(--text-muted);cursor:pointer;
+    border-radius:4px;user-select:none;transition:background .15s,color .15s;
+  }
+  .tab.active{background:var(--orange);color:#1A0D06;font-weight:700;}
+  .tab:not(.active):hover{color:var(--text);}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .section-label{
+    font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--cyan);
+    letter-spacing:1.5px;text-transform:uppercase;margin:0 0 12px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .section-label::after{content:"";flex:1;height:1px;background:var(--line);}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+  .field label{font-size:12.5px;color:var(--text-mid);}
+  .field input, .field select{
+    background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    border-radius:5px;padding:9px 10px;font-family:'JetBrains Mono',monospace;
+    font-size:14px;
+  }
+  .field input:focus, .field select:focus{outline:none;border-color:var(--orange);}
+
+  .panel{
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    padding:20px 22px;margin-bottom:20px;position:relative;
+  }
+  .panel::before, .panel::after, .cbr-tl, .cbr-br{
+    content:"";position:absolute;width:12px;height:12px;
+    border-color:var(--orange-dim);
+  }
+  .panel .bracket{position:absolute;width:14px;height:14px;border:2px solid var(--orange-dim);opacity:.55;}
+  .bracket.tl{top:-1px;left:-1px;border-right:none;border-bottom:none;}
+  .bracket.br{bottom:-1px;right:-1px;border-left:none;border-top:none;}
+
+  .breakdown{display:flex;flex-direction:column;gap:10px;margin-top:6px;}
+  .bar{display:flex;height:26px;border-radius:4px;overflow:hidden;border:1px solid var(--line);}
+  .bar div{height:100%;}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-mid);}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .dot{width:9px;height:9px;border-radius:2px;display:inline-block;}
+
+  .totals{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px;}
+  .stat{background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:14px 16px;}
+  .stat .k{font-size:11.5px;color:var(--text-muted);letter-spacing:.5px;text-transform:uppercase;font-family:'JetBrains Mono',monospace;}
+  .stat .v{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;margin-top:4px;}
+  .stat.hero{grid-column:1/-1;background:linear-gradient(90deg, rgba(255,106,61,.12), transparent);border-color:var(--orange-dim);}
+  .stat.hero .v{color:var(--orange);font-size:30px;}
+
+  .btn{
+    background:transparent;border:1px solid var(--orange-dim);color:var(--orange);
+    font-family:'JetBrains Mono',monospace;font-size:13px;padding:10px 16px;
+    border-radius:6px;cursor:pointer;letter-spacing:.5px;transition:background .15s;
+  }
+  .btn:hover{background:rgba(255,106,61,.1);}
+  .btn.ghost{border-color:var(--line);color:var(--text-mid);}
+  .btn.ghost:hover{background:var(--panel-2);}
+  .btn.danger{border-color:var(--danger);color:var(--danger);}
+  .btn.danger:hover{background:rgba(226,87,76,.1);}
+
+  .row-actions{display:flex;gap:10px;margin-top:16px;}
+
+  .filters{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+  .chip{
+    font-family:'JetBrains Mono',monospace;font-size:12px;padding:6px 12px;
+    border:1px solid var(--line);border-radius:20px;color:var(--text-mid);cursor:pointer;
+  }
+  .chip.active{background:var(--cyan);border-color:var(--cyan);color:#04211E;font-weight:700;}
+
+  .catalog-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .product{
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;
+    padding:16px;position:relative;
+  }
+  .swatch{width:100%;height:70px;border-radius:5px;margin-bottom:12px;position:relative;overflow:hidden;}
+  .swatch .layers{position:absolute;inset:0;background:repeating-linear-gradient(0deg, rgba(0,0,0,.15) 0 4px, transparent 4px 8px);}
+  .product h3{margin:0 0 4px;font-size:15px;font-weight:600;}
+  .product .cat-tag{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;}
+  .product .price{font-family:'JetBrains Mono',monospace;font-size:19px;color:var(--orange);font-weight:700;margin-top:10px;}
+  .product .meta{font-size:12px;color:var(--text-mid);margin-top:4px;}
+  .product .del{
+    position:absolute;top:12px;right:12px;background:none;border:none;color:var(--text-muted);
+    cursor:pointer;font-family:'JetBrains Mono',monospace;font-size:16px;padding:2px 6px;
+  }
+  .product .del:hover{color:var(--danger);}
+
+  .empty{
+    text-align:center;padding:50px 20px;color:var(--text-muted);
+    font-family:'JetBrains Mono',monospace;font-size:13px;border:1px dashed var(--line);
+    border-radius:8px;
+  }
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+    background:var(--panel-2);border:1px solid var(--cyan-dim);color:var(--cyan);
+    font-family:'JetBrains Mono',monospace;font-size:13px;padding:10px 18px;border-radius:6px;
+    opacity:0;transition:opacity .25s;pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+
+  .drop{
+    border:1.5px dashed var(--line);border-radius:8px;padding:22px;text-align:center;
+    cursor:pointer;transition:border-color .15s,background .15s;position:relative;
+  }
+  .drop:hover, .drop.drag{border-color:var(--cyan-dim);background:rgba(79,209,197,.05);}
+  .drop input{display:none;}
+  .drop .ic{font-size:22px;color:var(--cyan);margin-bottom:6px;}
+  .drop .label{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text-mid);}
+  .drop .sub{font-size:11.5px;color:var(--text-muted);margin-top:4px;}
+  .drop-preview{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .drop-preview img{width:64px;height:64px;object-fit:cover;border-radius:5px;border:1px solid var(--line);}
+  .thumbs{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-start;}
+  .thumb{position:relative;width:64px;height:64px;}
+  .thumb img{width:100%;height:100%;object-fit:cover;border-radius:5px;border:1px solid var(--line);}
+  .thumb .plate-tag{
+    position:absolute;bottom:2px;left:2px;background:rgba(0,0,0,.65);color:#fff;
+    font-family:'JetBrains Mono',monospace;font-size:9px;padding:1px 4px;border-radius:3px;
+  }
+  .thumb .rm{
+    position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;
+    background:var(--danger);color:#fff;border:none;font-size:11px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .drop-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;}
+  .drop-status{
+    font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--cyan);margin-top:10px;
+    display:none;align-items:center;gap:8px;
+  }
+  .drop-status.show{display:flex;}
+  .spin{width:12px;height:12px;border:2px solid var(--cyan-dim);border-top-color:var(--cyan);border-radius:50%;animation:spin .7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .drop-error{color:var(--danger);}
+  .fields-hit{outline:1px solid var(--cyan) !important;}
+  @media(max-width:560px){
+    .grid2,.catalog-grid,.totals{grid-template-columns:1fr;}
+    .coords{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="eyebrow">// operações</span>
+      <h1>estúdio 3D</h1>
+    </div>
+    <div class="coords">X:0.00 Y:0.00 Z:0.20<br>infill 100%</div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-view="calc">calculadora de custos</div>
+    <div class="tab" data-view="catalog">catálogo de produtos</div>
+  </div>
+
+  <div class="view active" id="view-calc">
+    <div class="panel">
+      <span class="bracket tl"></span><span class="bracket br"></span>
+      <div class="section-label">importar do slicer</div>
+      <div class="drop" id="drop-zone">
+        <input type="file" id="slicer-file" accept="image/*" multiple>
+        <div id="drop-idle">
+          <div class="ic">⇪</div>
+          <div class="label">clica ou arrasta prints do slicer</div>
+          <div class="sub">várias imagens = várias placas da mesma peça, os valores somam-se · ou cola com ctrl+v</div>
+        </div>
+        <div id="drop-filled" style="display:none;">
+          <div class="thumbs" id="thumbs"></div>
+          <div class="drop-actions">
+            <button class="btn" id="btn-analyze" type="button">analisar imagens →</button>
+            <button class="btn ghost" id="btn-add-more" type="button">adicionar mais</button>
+            <button class="btn ghost" id="btn-clear-images" type="button">limpar</button>
+          </div>
+        </div>
+      </div>
+      <div class="drop-status" id="drop-status"><span class="spin"></span><span id="drop-status-text">a analisar imagens…</span></div>
+    </div>
+
+    <div class="panel">
+      <span class="bracket tl"></span><span class="bracket br"></span>
+      <div class="section-label">dados da peça</div>
+      <div class="field">
+        <label>nome do produto</label>
+        <input id="p-name" type="text" placeholder="ex: suporte de telemóvel personalizado">
+      </div>
+      <div class="field">
+        <label>categoria</label>
+        <select id="p-cat">
+          <option>decoração</option>
+          <option>utilidades</option>
+          <option>brindes / personalizados</option>
+          <option>peças técnicas</option>
+          <option>outro</option>
+        </select>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>peso de filamento (g)</label><input id="i-weight" type="number" value="45" step="1"></div>
+        <div class="field"><label>preço do filamento (€/kg)</label><input id="i-filprice" type="number" value="22" step="0.5"></div>
+        <div class="field"><label>tempo de impressão (h)</label><input id="i-time" type="number" value="3.5" step="0.1"></div>
+        <div class="field"><label>potência da impressora (W)</label><input id="i-power" type="number" value="150" step="10"></div>
+        <div class="field"><label>eletricidade (€/kWh)</label><input id="i-elec" type="number" value="0.18" step="0.01"></div>
+        <div class="field"><label>desperdício/falhas (%)</label><input id="i-waste" type="number" value="8" step="1"></div>
+        <div class="field"><label>mão-de-obra pós-processo (h)</label><input id="i-labhours" type="number" value="0.3" step="0.1"></div>
+        <div class="field"><label>custo mão-de-obra (€/h)</label><input id="i-labrate" type="number" value="12" step="0.5"></div>
+        <div class="field"><label>overhead fixo (%)</label><input id="i-overhead" type="number" value="15" step="1"></div>
+        <div class="field"><label>margem de lucro desejada (%)</label><input id="i-margin" type="number" value="40" step="5"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <span class="bracket tl"></span><span class="bracket br"></span>
+      <div class="section-label">decomposição de custos</div>
+      <div class="bar" id="cost-bar"></div>
+      <div class="legend" id="cost-legend" style="margin-top:10px;"></div>
+
+      <div class="totals">
+        <div class="stat"><div class="k">custo total de produção</div><div class="v" id="out-cost">€0.00</div></div>
+        <div class="stat"><div class="k">lucro por peça</div><div class="v" id="out-profit">€0.00</div></div>
+        <div class="stat hero"><div class="k">preço de venda sugerido</div><div class="v" id="out-price">€0.00</div></div>
+      </div>
+
+      <div class="row-actions">
+        <button class="btn" id="btn-save">guardar no catálogo →</button>
+        <button class="btn ghost" id="btn-reset">repor valores</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="view" id="view-catalog">
+    <div class="filters" id="filters"></div>
+    <div class="catalog-grid" id="catalog-grid"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">guardado no catálogo</div>
+
+<script>
+const COLORS = { material:'#FF6A3D', energia:'#4FD1C5', mao_de_obra:'#8A7FE0', overhead:'#E2C25C' };
+const catColors = ['#FF6A3D','#4FD1C5','#8A7FE0','#E2C25C','#E2574C','#6BCB77'];
+
+function calc(){
+  const weight = parseFloat(document.getElementById('i-weight').value)||0;
+  const filprice = parseFloat(document.getElementById('i-filprice').value)||0;
+  const time = parseFloat(document.getElementById('i-time').value)||0;
+  const power = parseFloat(document.getElementById('i-power').value)||0;
+  const elec = parseFloat(document.getElementById('i-elec').value)||0;
+  const waste = parseFloat(document.getElementById('i-waste').value)||0;
+  const labhours = parseFloat(document.getElementById('i-labhours').value)||0;
+  const labrate = parseFloat(document.getElementById('i-labrate').value)||0;
+  const overheadPct = parseFloat(document.getElementById('i-overhead').value)||0;
+  const marginPct = parseFloat(document.getElementById('i-margin').value)||0;
+
+  const materialCost = (weight/1000)*filprice*(1+waste/100);
+  const energyCost = (power/1000)*time*elec;
+  const laborCost = labhours*labrate;
+  const subtotal = materialCost+energyCost+laborCost;
+  const overheadCost = subtotal*(overheadPct/100);
+  const totalCost = subtotal+overheadCost;
+  const price = totalCost*(1+marginPct/100);
+  const profit = price-totalCost;
+
+  return {materialCost, energyCost, laborCost, overheadCost, totalCost, price, profit};
+}
+
+function render(){
+  const r = calc();
+  const total = r.materialCost+r.energyCost+r.laborCost+r.overheadCost || 1;
+  const bar = document.getElementById('cost-bar');
+  const parts = [
+    {k:'material', v:r.materialCost, c:COLORS.material},
+    {k:'energia', v:r.energyCost, c:COLORS.energia},
+    {k:'mão-de-obra', v:r.laborCost, c:COLORS.mao_de_obra},
+    {k:'overhead', v:r.overheadCost, c:COLORS.overhead},
+  ];
+  bar.innerHTML = parts.map(p=>`<div style="width:${(p.v/total*100).toFixed(2)}%;background:${p.c}"></div>`).join('');
+  document.getElementById('cost-legend').innerHTML = parts.map(p=>
+    `<span><span class="dot" style="background:${p.c}"></span>${p.k}: €${p.v.toFixed(2)}</span>`
+  ).join('');
+
+  document.getElementById('out-cost').textContent = '€'+r.totalCost.toFixed(2);
+  document.getElementById('out-profit').textContent = '€'+r.profit.toFixed(2);
+  document.getElementById('out-price').textContent = '€'+r.price.toFixed(2);
+}
+
+document.querySelectorAll('#view-calc input, #view-calc select').forEach(el=>{
+  el.addEventListener('input', render);
+  el.addEventListener('change', render);
+});
+render();
+
+document.getElementById('btn-reset').addEventListener('click', ()=>{
+  document.getElementById('i-weight').value=45;
+  document.getElementById('i-filprice').value=22;
+  document.getElementById('i-time').value=3.5;
+  document.getElementById('i-power').value=150;
+  document.getElementById('i-elec').value=0.18;
+  document.getElementById('i-waste').value=8;
+  document.getElementById('i-labhours').value=0.3;
+  document.getElementById('i-labrate').value=12;
+  document.getElementById('i-overhead').value=15;
+  document.getElementById('i-margin').value=40;
+  document.getElementById('p-name').value='';
+  render();
+});
+
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('slicer-file');
+const dropIdle = document.getElementById('drop-idle');
+const dropFilled = document.getElementById('drop-filled');
+const thumbsEl = document.getElementById('thumbs');
+const dropStatus = document.getElementById('drop-status');
+const dropStatusText = document.getElementById('drop-status-text');
+const btnAnalyze = document.getElementById('btn-analyze');
+const btnAddMore = document.getElementById('btn-add-more');
+const btnClearImages = document.getElementById('btn-clear-images');
+
+let pendingImages = [];
+
+dropZone.addEventListener('click', e=>{
+  if(pendingImages.length===0) fileInput.click();
+});
+dropZone.addEventListener('dragover', e=>{ e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', ()=> dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e=>{
+  e.preventDefault(); dropZone.classList.remove('drag');
+  if(e.dataTransfer.files && e.dataTransfer.files.length) addImages([...e.dataTransfer.files]);
+});
+fileInput.addEventListener('change', e=>{
+  if(e.target.files && e.target.files.length) addImages([...e.target.files]);
+  fileInput.value = '';
+});
+window.addEventListener('paste', e=>{
+  const items = e.clipboardData && e.clipboardData.items;
+  if(!items) return;
+  const files = [];
+  for(const item of items){
+    if(item.type && item.type.startsWith('image/')){
+      const file = item.getAsFile();
+      if(file) files.push(file);
+    }
+  }
+  if(files.length) addImages(files);
+});
+btnAddMore.addEventListener('click', e=>{ e.stopPropagation(); fileInput.click(); });
+btnClearImages.addEventListener('click', e=>{
+  e.stopPropagation();
+  pendingImages = [];
+  renderThumbs();
+});
+
+function addImages(files){
+  files.forEach(f=>{
+    if(f.type && f.type.startsWith('image/')){
+      pendingImages.push({ file:f, url:URL.createObjectURL(f) });
+    }
+  });
+  renderThumbs();
+}
+
+function renderThumbs(){
+  if(pendingImages.length===0){
+    dropIdle.style.display='block';
+    dropFilled.style.display='none';
+    return;
+  }
+  dropIdle.style.display='none';
+  dropFilled.style.display='block';
+  thumbsEl.innerHTML = pendingImages.map((img,i)=>`
+    <div class="thumb">
+      <img src="${img.url}" alt="placa ${i+1}">
+      <span class="plate-tag">placa ${i+1}</span>
+      <button class="rm" data-i="${i}" type="button" aria-label="remover placa ${i+1}">✕</button>
+    </div>
+  `).join('');
+  thumbsEl.querySelectorAll('.rm').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      e.stopPropagation();
+      pendingImages.splice(parseInt(btn.dataset.i,10),1);
+      renderThumbs();
+    });
+  });
+  btnAnalyze.textContent = pendingImages.length>1
+    ? `analisar ${pendingImages.length} placas →`
+    : 'analisar imagem →';
+}
+
+function fileToBase64(file){
+  return new Promise((resolve,reject)=>{
+    const r = new FileReader();
+    r.onload = ()=>resolve(r.result.split(',')[1]);
+    r.onerror = ()=>reject(new Error('falha a ler o ficheiro'));
+    r.readAsDataURL(file);
+  });
+}
+
+function flashField(el){
+  el.classList.add('fields-hit');
+  setTimeout(()=>el.classList.remove('fields-hit'), 1200);
+}
+
+btnAnalyze.addEventListener('click', async e=>{
+  e.stopPropagation();
+  if(pendingImages.length===0) return;
+  await analyzeImages(pendingImages);
+});
+
+async function analyzeImages(images){
+  dropStatus.classList.add('show');
+  dropStatus.classList.remove('drop-error');
+  dropStatusText.textContent = images.length>1
+    ? `a analisar ${images.length} placas…`
+    : 'a analisar imagem…';
+
+  try{
+    const content = [];
+    for(const img of images){
+      const base64 = await fileToBase64(img.file);
+      content.push({ type:'image', source:{ type:'base64', media_type: img.file.type||'image/png', data: base64 } });
+    }
+    content.push({ type:'text', text:'Estas são capturas de ecrã de um software de fatiamento (slicer) de impressão 3D, como PrusaSlicer, Bambu Studio, Cura ou Orca Slicer. Cada imagem pode ser uma placa/build plate diferente, mas todas pertencem à MESMA peça física — os valores de peso e tempo devem ser SOMADOS entre as imagens. Extrai, para cada imagem, o peso do filamento em gramas e o tempo de impressão em horas decimais, e também os totais somados. Responde APENAS com um objeto JSON válido, sem markdown, sem texto adicional, no formato exato: {"plates":[{"weight_g": number ou null, "print_time_hours": number ou null}], "total_weight_g": number ou null, "total_print_time_hours": number ou null, "filament_cost_eur": number ou null}. Se um valor não estiver visível numa imagem, usa null nesse campo. total_weight_g e total_print_time_hours devem ser a soma de todas as placas onde o valor foi encontrado.' });
+
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body: JSON.stringify({
+        model:'claude-sonnet-4-6',
+        max_tokens:1000,
+        messages:[{ role:'user', content }]
+      })
+    });
+
+    if(!response.ok) throw new Error('pedido falhou');
+    const data = await response.json();
+    const textBlock = (data.content||[]).find(b=>b.type==='text');
+    if(!textBlock) throw new Error('sem resposta de texto');
+
+    const clean = textBlock.text.replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(clean);
+
+    let totalWeight = parsed.total_weight_g;
+    let totalTime = parsed.total_print_time_hours;
+    if((totalWeight==null || totalTime==null) && Array.isArray(parsed.plates)){
+      if(totalWeight==null){
+        const ws = parsed.plates.map(p=>p.weight_g).filter(v=>typeof v==='number');
+        if(ws.length) totalWeight = ws.reduce((a,b)=>a+b,0);
+      }
+      if(totalTime==null){
+        const ts = parsed.plates.map(p=>p.print_time_hours).filter(v=>typeof v==='number');
+        if(ts.length) totalTime = ts.reduce((a,b)=>a+b,0);
+      }
+    }
+
+    let hits = 0;
+    if(typeof totalWeight === 'number'){
+      const el = document.getElementById('i-weight');
+      el.value = Math.round(totalWeight*10)/10;
+      flashField(el); hits++;
+    }
+    if(typeof totalTime === 'number'){
+      const el = document.getElementById('i-time');
+      el.value = Math.round(totalTime*100)/100;
+      flashField(el); hits++;
+    }
+    render();
+
+    if(hits>0){
+      dropStatusText.textContent = images.length>1
+        ? `${images.length} placas somadas — confirma os valores antes de guardar`
+        : 'campos preenchidos — confirma os valores antes de guardar';
+    }else{
+      dropStatusText.textContent = 'não encontrei peso ou tempo nestas imagens, preenche manualmente';
+    }
+  }catch(err){
+    dropStatus.classList.add('drop-error');
+    dropStatusText.textContent = 'não consegui ler estas imagens, tenta outros print screens';
+  }
+}
+
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('view-'+tab.dataset.view).classList.add('active');
+    if(tab.dataset.view==='catalog') loadCatalog();
+  });
+});
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+async function saveProduct(){
+  const name = document.getElementById('p-name').value.trim();
+  if(!name){ showToast('dá um nome ao produto primeiro'); return; }
+  const cat = document.getElementById('p-cat').value;
+  const r = calc();
+  const id = 'prod_'+Date.now();
+  const product = {
+    id, name, category:cat,
+    weight: parseFloat(document.getElementById('i-weight').value)||0,
+    time: parseFloat(document.getElementById('i-time').value)||0,
+    cost: r.totalCost, price: r.price, profit: r.profit,
+    created: new Date().toISOString()
+  };
+  try{
+    await window.storage.set(id, JSON.stringify(product), false);
+    showToast('guardado no catálogo');
+  }catch(e){
+    showToast('erro ao guardar, tenta de novo');
+  }
+}
+document.getElementById('btn-save').addEventListener('click', saveProduct);
+
+let currentFilter = 'todos';
+
+async function loadCatalog(){
+  const grid = document.getElementById('catalog-grid');
+  const filtersEl = document.getElementById('filters');
+  grid.innerHTML = '<div class="empty">a carregar…</div>';
+  let products = [];
+  try{
+    const list = await window.storage.list('prod_', false);
+    if(list && list.keys && list.keys.length){
+      for(const k of list.keys){
+        try{
+          const res = await window.storage.get(k, false);
+          if(res) products.push(JSON.parse(res.value));
+        }catch(e){}
+      }
+    }
+  }catch(e){}
+
+  products.sort((a,b)=> new Date(b.created)-new Date(a.created));
+
+  const cats = ['todos', ...new Set(products.map(p=>p.category))];
+  filtersEl.innerHTML = cats.map(c=>`<div class="chip ${c===currentFilter?'active':''}" data-cat="${c}">${c}</div>`).join('');
+  filtersEl.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{ currentFilter = chip.dataset.cat; loadCatalog(); });
+  });
+
+  const filtered = currentFilter==='todos' ? products : products.filter(p=>p.category===currentFilter);
+
+  if(!filtered.length){
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1;">ainda sem produtos guardados.<br>usa a calculadora para adicionares o primeiro.</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map((p,i)=>`
+    <div class="product">
+      <button class="del" data-id="${p.id}" title="remover">✕</button>
+      <div class="swatch" style="background:${catColors[i%catColors.length]}"><div class="layers"></div></div>
+      <div class="cat-tag">${p.category}</div>
+      <h3>${p.name}</h3>
+      <div class="meta">${p.weight}g · ${p.time}h de impressão</div>
+      <div class="price">€${p.price.toFixed(2)}</div>
+      <div class="meta">custo €${p.cost.toFixed(2)} · lucro €${p.profit.toFixed(2)}</div>
+    </div>
+  `).join('');
+
+  grid.querySelectorAll('.del').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      try{
+        await window.storage.delete(btn.dataset.id, false);
+        loadCatalog();
+      }catch(e){}
+    });
+  });
+}
+</script>
+</body>
+</html>
